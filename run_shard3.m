@@ -1,4 +1,4 @@
-function run_shard3(k, K, NI, NJ, omb, ll, cc, a0, as, e0, es)
+function run_shard3(k, K, NI, NJ, omb, ll, cc, a0, as, e0, es, lin)
     if nargin < 5; omb = 3.13; end
     if nargin < 6; ll = 1; end
     if ischar(omb); omb = str2double(omb); end
@@ -7,6 +7,9 @@ function run_shard3(k, K, NI, NJ, omb, ll, cc, a0, as, e0, es)
     if nargin < 11; a0 = .5; as = 2; e0 = .1; es = .2; end   % finestra: a in (a0, a0+as], E in (e0, e0+es]
     if ischar(a0); a0 = str2double(a0); end;  if ischar(as); as = str2double(as); end
     if ischar(e0); e0 = str2double(e0); end;  if ischar(es); es = str2double(es); end
+    if nargin < 12; lin = 0; end;  if ischar(lin); lin = str2double(lin); end
+    % lin = 1: a = linspace(a0, as, NJ), E = linspace(e0, es, NI) (estremi inclusi); qui as ed es sono gli estremi superiori
+    Av = linspace(a0, as, NJ);  Ev = linspace(e0, es, NI);
     if ischar(cc); cc = str2double(cc); end
 % Calcola la fetta k di K della griglia NI x NJ (indici lineari k, k+K, k+2K, ...:
 % coppie "facili" e "difficili" mescolate, fette di durata simile).
@@ -32,9 +35,13 @@ function run_shard3(k, K, NI, NJ, omb, ll, cc, a0, as, e0, es)
     t0 = tic;
     parfor (q = 1:numel(idx), nw)
         [iL, jL] = ind2sub([NI NJ], idx(q));
-        [MDv(q), FMDv(q)] = una_coppia3(iL, jL, da, de, omb, ll, cc, a0, e0);
+        if lin == 1
+            [MDv(q), FMDv(q)] = una_coppia3(iL, jL, da, de, omb, ll, cc, a0, e0, Av(jL), Ev(iL));
+        else
+            [MDv(q), FMDv(q)] = una_coppia3(iL, jL, da, de, omb, ll, cc, a0, e0);
+        end
     end
     el = toc(t0);
     fprintf('shard %d: %.1f min · %.1f s/coppia (tempo reale)\n', k, el/60, el/numel(idx));
-    save(sprintf('shard_%d.mat', k), 'idx', 'MDv', 'FMDv', 'NI', 'NJ', 'da', 'de', 'el', 'modo', 'omb', 'll', 'cc', 'a0', 'as', 'e0', 'es');
+    save(sprintf('shard_%d.mat', k), 'idx', 'MDv', 'FMDv', 'NI', 'NJ', 'da', 'de', 'el', 'modo', 'omb', 'll', 'cc', 'a0', 'as', 'e0', 'es', 'lin');
 end

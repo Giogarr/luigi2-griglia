@@ -1,4 +1,4 @@
-function [MDij, FMDij] = una_coppia3(iL, jL, da, de, omb, ll, cc, a0, e0)
+function [MDij, FMDij] = una_coppia3(iL, jL, da, de, omb, ll, cc, a0, e0, ALx, EDx)
     if nargin < 5; omb = 3.13; end   % omega_base dell'originale
     if nargin < 6; ll = 1; end       % p.ll dell'originale (p.l non e' usato da nessuna formula)
     if nargin < 7; cc = 0.1; end     % p.c (smorzamento) dell'originale
@@ -8,6 +8,7 @@ function [MDij, FMDij] = una_coppia3(iL, jL, da, de, omb, ll, cc, a0, e0)
 % unica differenza di esecuzione: p passato per closure invece che come global.
     ED = iL*de + e0;
     AL = a0 + jL*da;
+    if nargin >= 11 && ~isempty(ALx); AL = ALx; ED = EDx; end   % griglia linspace (estremi inclusi)
     p.c = cc;  p.a = AL;  p.b = 1.0;  p.g = 9.8;  p.l = 1;
     p.E = ED;   p.ll = ll;  p.e = 1.0;  p.omega_base = omb;
 

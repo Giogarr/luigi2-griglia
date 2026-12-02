@@ -19,7 +19,7 @@ on:
         description: "p.c smorzamento (originale 0.1)"
         default: "0.1"
       ZOOM:
-        description: "finestra a0,as,e0,es (a in (a0,a0+as], E in (e0,e0+es]); default = originale"
+        description: "finestra a0,as,e0,es (a in (a0,a0+as], E in (e0,e0+es]) oppure amin,amax,emin,emax,1 (linspace, estremi inclusi); default = originale"
         default: "0.5,2,0.1,0.2"
       K:
         description: "numero di fette (job), max 256"

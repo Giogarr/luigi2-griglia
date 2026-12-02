@@ -14,7 +14,7 @@ E = 0.1 + (1:NI) * (0.2/NI);         % righe   (de = 0.2/NI)
 if isfield(S, 'a_assi'), a = S.a_assi; E = S.E_assi; end   % matrici calcolate su una finestra (zoom)
 passo = 7/149;                       % passo dello sweep: linspace(1,8,150)
 K = round(FMD / passo);              % FMD in numero di passi (intero)
-tau = 0.01 * max(MD(:));             % soglia di salto per la frontiera di MD: 1% del massimo
+tau = 0.01;                          % soglia di salto per la frontiera di MD (assoluta: confrontabile tra prove e zoom; ~1% del max delle mappe intere)
 tit = strrep(erase(fileRif, '.mat'), '_', '\_');
 fid = fopen(fullfile(out, 'indici.txt'), 'w');
 fprintf(fid, 'file: %s  (%dx%d)\n', fileRif, NI, NJ);
@@ -54,7 +54,7 @@ salva(f, out, 'F05_FMD_superficie3D');
 Fm = frontiera(MD, tau);  Ff = frontiera(mediana3(K), 0);
 f = nuova([100 100 1500 560]);
 subplot(1,2,1); imagesc(a, E, Fm); colormap(gca, [1 1 1; 0 0 0]); xlabel('a'); ylabel('E');
-title(sprintf('MD: salto > 1%% del max verso un vicino (%.1f%% celle)', 100*mean(Fm(:))));
+title(sprintf('MD: salto > %.2g verso un vicino (%.1f%% celle)', tau, 100*mean(Fm(:))));
 subplot(1,2,2); imagesc(a, E, Ff); colormap(gca, [1 1 1; 0 0 0]); xlabel('a'); ylabel('E');
 title(sprintf('FMD (dopo mediana 3x3): valore diverso da un vicino (%.1f%% celle)', 100*mean(Ff(:))));
 sgtitle(['F06 \cdot frontiere tra "terrazze" (vicini: su/giu/sx/dx) \cdot ' tit]);
@@ -83,14 +83,14 @@ L = [dir(fullfile(dati, 'MDFMD_400x400_*.mat')); dir(fullfile(dati, 'M_400x400_*
 nomi = {}; Dv = [];
 for q = 1:numel(L)
     T = load(fullfile(dati, L(q).name));
-    if isfield(T, 'MD'), B = frontiera(T.MD, 0.01 * max(T.MD(:))); else, B = frontiera(T.M, 0); end
+    if isfield(T, 'MD'), B = frontiera(T.MD, tau); else, B = frontiera(T.M, 0); end
     N = boxcount(B, s); p = polyfit(log(1./s(fit)), log(N(fit)), 1);
     nomi{end+1} = erase(L(q).name, '.mat'); Dv(end+1) = p(1); %#ok<AGROW>
     fprintf(fid, 'F08 %-34s D = %.4f\n', L(q).name, p(1));
 end
 f = nuova([100 100 1100 560]); barh(Dv); set(gca, 'YTick', 1:numel(nomi), 'YTickLabel', strrep(nomi, '_', '\_'));
 xlim([1 2]); grid on; xlabel('D (fit s = 1..8)');
-title({'F08 \cdot dimensione della frontiera per ogni prova 400x400', 'MDFMD: frontiera di MD (salto > 1% del max) \cdot M: frontiera tra 0 e 1 (Luigi2)'});
+title({'F08 \cdot dimensione della frontiera per ogni prova 400x400', 'MDFMD: frontiera di MD (salto > 0.01) \cdot M: frontiera tra 0 e 1 (Luigi2)'});
 salva(f, out, 'F08_D_confronto');
 
 % F09 - tre finestre 100x100 candidate ("rettangolo piu' significativo"), tre criteri espliciti
