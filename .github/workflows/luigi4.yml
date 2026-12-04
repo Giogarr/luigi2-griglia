@@ -1,0 +1,91 @@
+name: Luigi4 diagnostica armonica
+
+on:
+  workflow_dispatch:
+    inputs:
+      NI:
+        default: "80"
+      NJ:
+        default: "80"
+      OMEGA:
+        default: "2.8"
+      LL:
+        default: "1.25"
+      C:
+        default: "0.1"
+      METODO:
+        description: "0 = come Luigi3 · 1 = campionamento uniforme su periodi interi · 2 = 1 + RelTol 1e-7/AbsTol 1e-9"
+        default: "0"
+      DELTA:
+        description: "spostamento assoluto di a (sensibilita')"
+        default: "0"
+      K:
+        default: "64"
+
+jobs:
+  verifica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          products: Parallel_Computing_Toolbox
+      - uses: matlab-actions/run-command@v2
+        with:
+          command: verifica_ci4(${{ inputs.OMEGA }}, ${{ inputs.LL }}, ${{ inputs.C }})
+
+  prepara:
+    needs: verifica
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.m.outputs.shards }}
+    steps:
+      - id: m
+        run: echo "shards=$(python3 -c 'import json;print(json.dumps(list(range(1,${{ inputs.K }}+1))))')" >> "$GITHUB_OUTPUT"
+
+  calcola:
+    needs: prepara
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        k: ${{ fromJson(needs.prepara.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          products: Parallel_Computing_Toolbox
+          cache: true
+      - uses: matlab-actions/run-command@v2
+        with:
+          command: run_shard4(${{ matrix.k }}, ${{ inputs.K }}, ${{ inputs.NI }}, ${{ inputs.NJ }}, ${{ inputs.OMEGA }}, ${{ inputs.LL }}, ${{ inputs.C }}, ${{ inputs.METODO }}, ${{ inputs.DELTA }})
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.k }}
+          path: shard_${{ matrix.k }}.mat
+          retention-days: 7
+
+  unisci:
+    needs: calcola
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: shards
+          merge-multiple: true
+      - uses: matlab-actions/setup-matlab@v2
+      - uses: matlab-actions/run-command@v2
+        with:
+          command: merge_shards4(${{ inputs.NI }}, ${{ inputs.NJ }}, ${{ inputs.OMEGA }}, ${{ inputs.LL }}, ${{ inputs.C }}, ${{ inputs.METODO }}, ${{ inputs.DELTA }})
+      - uses: actions/upload-artifact@v4
+        with:
+          name: L4_${{ inputs.NI }}x${{ inputs.NJ }}_m${{ inputs.METODO }}_d${{ inputs.DELTA }}
+          path: |
+            L4_${{ inputs.NI }}x${{ inputs.NJ }}_*.mat
+          retention-days: 90
